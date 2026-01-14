@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>경제 분석: KOSPI 4,700과 실물 경제의 괴리</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Chosen Palette: Warm Neutrals (Stone) with Corporate Blue and Alert Orange -->
+    <!-- Application Structure Plan: A 4-section dashboard. 1. Macro Overview (The Problem), 2. Social Impact (The Cost), 3. Capital Flow (The Mechanism), 4. Policy Insights (The Solution). Designed to move from observation to analysis to conclusion. -->
+    <!-- Visualization & Content Choices: Used Chart.js for all data viz. Mixed Line/Bar for decoupling to show divergence. Bar charts for income comparison. Radar chart for investor behavior profiling. All interactive to allow user exploration of the 'what-if' scenarios. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f5f5f4; /* stone-100 */
+        }
+
+        /* Chart Container Styling - STRICT ADHERENCE */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            background-color: white;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
+        }
+
+        /* Responsive Heights */
+        .chart-height-sm { height: 300px; max-height: 300px; }
+        .chart-height-md { height: 400px; max-height: 400px; }
+        .chart-height-lg { height: 500px; max-height: 500px; }
+
+        @media (min-width: 768px) {
+            .chart-height-sm { height: 350px; max-height: 350px; }
+            .chart-height-md { height: 450px; max-height: 450px; }
+        }
+
+        .active-tab {
+            border-bottom: 3px solid #ea580c; /* orange-600 */
+            color: #ea580c;
+            font-weight: 700;
+        }
+
+        .inactive-tab {
+            color: #78716c; /* stone-500 */
+        }
+        .inactive-tab:hover {
+            color: #44403c; /* stone-700 */
+        }
+    </style>
+</head>
+<body class="text-stone-800">
+
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 flex items-center">
+                        <span class="text-2xl font-bold tracking-tighter text-stone-900">ECO<span class="text-orange-600">WATCH</span> 2026</span>
+                    </div>
+                </div>
+                <div class="hidden sm:flex space-x-8 items-center">
+                    <button onclick="switchTab('dashboard')" id="nav-dashboard" class="active-tab px-3 py-2 text-sm font-medium transition-colors">종합 대시보드</button>
+                    <button onclick="switchTab('social')" id="nav-social" class="inactive-tab px-3 py-2 text-sm font-medium transition-colors">부의 양극화</button>
+                    <button onclick="switchTab('flows')" id="nav-flows" class="inactive-tab px-3 py-2 text-sm font-medium transition-colors">자본 이동 패턴</button>
+                    <button onclick="switchTab('policy')" id="nav-policy" class="inactive-tab px-3 py-2 text-sm font-medium transition-colors">진단 및 제언</button>
+                </div>
+                <!-- Mobile menu button simplified -->
+                <div class="flex items-center sm:hidden">
+                    <span class="text-xs text-stone-500">메뉴는 PC 권장</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- Header Section -->
+        <header class="mb-10 text-center">
+            <h1 class="text-3xl md:text-4xl font-extrabold text-stone-900 mb-2">KOSPI 4,700: 번영인가, 착시인가?</h1>
+            <p class="text-lg text-stone-600 max-w-3xl mx-auto">
+                2026년 한국 경제 긴급 진단: 주가 지수와 실물 경제의 심각한 디커플링(Decoupling) 현상과 그 이면에 숨겨진 사회적 비용을 분석합니다.
+            </p>
+        </header>
+
+        <!-- SECTION 1: DASHBOARD / OVERVIEW -->
+        <section id="dashboard" class="space-y-8 animate-fade-in">
+            <div class="bg-white rounded-xl shadow-sm p-6 border-l-4 border-orange-500">
+                <h2 class="text-xl font-bold mb-4 flex items-center">
+                    <span class="text-2xl mr-2">📉</span> 분석 배경: 경제 지표의 디커플링
+                </h2>
+                <p class="text-stone-600 mb-6 leading-relaxed">
+                    현재 KOSPI는 사상 최고치인 4,700을 돌파했으나, 실물 경기를 나타내는 지표들은 오히려 하락세에 있습니다. 
+                    아래 차트는 금융 시장의 과열과 실물 경제의 냉각이 공존하는 <strong>'통계적 착시(Statistical Illusion)'</strong> 현상을 시각화한 것입니다.
+                    주가가 오를수록 체감 경기가 나빠지는 기이한 현상을 확인해보십시오.
+                </p>
+
+                <!-- Visualization: Decoupling Chart -->
+                <div class="flex flex-col md:flex-row gap-6">
+                    <div class="w-full md:w-3/4">
+                        <div class="chart-container chart-height-md">
+                            <canvas id="decouplingChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="w-full md:w-1/4 flex flex-col justify-center space-y-4">
+                        <div class="bg-stone-50 p-4 rounded-lg text-center">
+                            <p class="text-sm text-stone-500">KOSPI 지수</p>
+                            <p class="text-3xl font-bold text-red-600">4,721.5</p>
+                            <p class="text-xs text-red-400">▲ 사상 최고치</p>
+                        </div>
+                        <div class="bg-stone-50 p-4 rounded-lg text-center">
+                            <p class="text-sm text-stone-500">소비자 심리 지수</p>
+                            <p class="text-3xl font-bold text-blue-600">88.4</p>
+                            <p class="text-xs text-blue-400">▼ 2008년 수준 근접</p>
+                        </div>
+                        <button onclick="toggleDecouplingView()" class="w-full py-2 bg-stone-800 text-white rounded hover:bg-stone-700 transition text-sm">
+                            데이터 비교 전환 (YoY %)
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Key Metrics Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-xl shadow-sm">
+                    <h3 class="font-bold text-stone-700 mb-2">📊 착시 효과</h3>
+                    <p class="text-sm text-stone-600">
+                        주가 지수 호조가 국가 경제 전체의 건전성으로 오인되어, 소상공인 및 서민 계층을 위한 정책적 지원이 지연될 위험이 있습니다.
+                    </p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm">
+                    <h3 class="font-bold text-stone-700 mb-2">💸 물가 압력</h3>
+                    <p class="text-sm text-stone-600">
+                        자산 시장 과열 심리가 소비재 가격으로 전이되어, 실질 소득이 감소하는 '이중고' 현상이 발생 중입니다.
+                    </p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm">
+                    <h3 class="font-bold text-stone-700 mb-2">🏦 자본 편중</h3>
+                    <p class="text-sm text-stone-600">
+                        특정 테마주로의 개인 자금 쏠림과 외국인의 저평가 우량주 매집이 동시에 일어나며 국부 유출 우려가 제기됩니다.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: SOCIAL IMPACT -->
+        <section id="social" class="hidden space-y-8 animate-fade-in">
+            <div class="bg-white rounded-xl shadow-sm p-6 border-l-4 border-red-500">
+                <h2 class="text-xl font-bold mb-4 flex items-center">
+                    <span class="text-2xl mr-2">⚖️</span> 자산 가격 상승의 역진적 효과
+                </h2>
+                <p class="text-stone-600 mb-6 leading-relaxed">
+                    자산(주식) 보유 여부에 따라 인플레이션의 충격이 다르게 나타납니다. 
+                    이를 <strong>'부의 역진적 현상'</strong>이라 합니다. 자산 보유자는 자산 가치 상승으로 인플레이션을 헷지(Hedge)하지만, 
+                    비보유자는 실질 구매력 하락을 온몸으로 겪게 됩니다.
+                </p>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Impact Chart -->
+                    <div class="flex flex-col">
+                        <div class="chart-container chart-height-md">
+                            <canvas id="inequalityChart"></canvas>
+                        </div>
+                        <p class="text-xs text-center text-stone-400 mt-2">* 데이터는 2026년 추정치 모델링</p>
+                    </div>
+
+                    <!-- Interactive Simulator -->
+                    <div class="bg-stone-50 p-6 rounded-lg flex flex-col justify-center">
+                        <h3 class="font-bold text-lg mb-4 text-stone-800">생활 경제 시뮬레이터</h3>
+                        <div class="mb-6">
+                            <label class="block text-sm font-medium text-stone-700 mb-2">예상 물가 상승률 (CPI): <span id="cpi-val" class="font-bold text-red-600">4.5%</span></label>
+                            <input type="range" min="2" max="8" step="0.5" value="4.5" id="cpi-slider" class="w-full h-2 bg-stone-200 rounded-lg appearance-none cursor-pointer">
+                            <div class="flex justify-between text-xs text-stone-400 mt-1">
+                                <span>2.0% (안정)</span>
+                                <span>8.0% (초인플레이션)</span>
+                            </div>
+                        </div>
+
+                        <div class="space-y-4">
+                            <div class="bg-white p-4 rounded border border-stone-200 shadow-sm">
+                                <p class="text-sm font-bold text-stone-600">📉 서민 계층 (자산 미보유)</p>
+                                <p class="text-xs text-stone-500 mb-2">실질 구매력 변화</p>
+                                <div class="w-full bg-stone-200 rounded-full h-4">
+                                    <div id="bar-poor" class="bg-stone-500 h-4 rounded-full transition-all duration-500" style="width: 70%"></div>
+                                </div>
+                                <p id="text-poor" class="text-right text-sm font-bold text-red-500 mt-1">-4.5% 감소</p>
+                            </div>
+
+                            <div class="bg-white p-4 rounded border border-stone-200 shadow-sm">
+                                <p class="text-sm font-bold text-stone-600">📈 자산가 계층 (KOSPI 연동)</p>
+                                <p class="text-xs text-stone-500 mb-2">자산 가치 상승분 포함 구매력</p>
+                                <div class="w-full bg-stone-200 rounded-full h-4">
+                                    <div id="bar-rich" class="bg-orange-500 h-4 rounded-full transition-all duration-500" style="width: 90%"></div>
+                                </div>
+                                <p id="text-rich" class="text-right text-sm font-bold text-orange-600 mt-1">+12.0% 증가</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-stone-500 mt-4 italic">
+                            "주가지수가 오를수록 물가 상승 압력은 커지지만, 그 과실은 자산 보유자에게만 돌아갑니다."
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: CAPITAL FLOWS -->
+        <section id="flows" class="hidden space-y-8 animate-fade-in">
+            <div class="bg-white rounded-xl shadow-sm p-6 border-l-4 border-blue-500">
+                <h2 class="text-xl font-bold mb-4 flex items-center">
+                    <span class="text-2xl mr-2">🔄</span> 개인 vs 외국인: 자본 이동의 비대칭성
+                </h2>
+                <p class="text-stone-600 mb-6 leading-relaxed">
+                    2026년 시장의 가장 큰 특징은 <strong>'자본의 손바뀜'</strong>입니다. 
+                    개인 투자자들은 고점의 테마주를 추격 매수(FOMO)하고 있으며, 외국인 투자자들은 개인들이 버린 저평가 우량주를 매집하고 있습니다.
+                    이는 향후 시장 조정기 시 막대한 국부 유출로 이어질 수 있습니다.
+                </p>
+
+                <div class="flex flex-col md:flex-row gap-6 items-center">
+                    <!-- Capital Flow Radar Chart -->
+                    <div class="w-full md:w-2/3">
+                        <div class="chart-container chart-height-md">
+                            <canvas id="capitalFlowChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- Context Panel -->
+                    <div class="w-full md:w-1/3 space-y-4">
+                        <div class="bg-orange-50 p-4 rounded border border-orange-100">
+                            <h4 class="font-bold text-orange-800">👤 개인 투자자 (Retail)</h4>
+                            <ul class="text-sm text-stone-700 mt-2 space-y-2 list-disc pl-4">
+                                <li><strong>추격 매수:</strong> 이미 급등한 테마주 집중</li>
+                                <li><strong>저평가주 매도:</strong> 우량 대형주 투매</li>
+                                <li><strong>리스크:</strong> 조정장 발생 시 손실 극대화</li>
+                            </ul>
+                        </div>
+                        <div class="bg-blue-50 p-4 rounded border border-blue-100">
+                            <h4 class="font-bold text-blue-800">🌍 외국인 투자자 (Foreign)</h4>
+                            <ul class="text-sm text-stone-700 mt-2 space-y-2 list-disc pl-4">
+                                <li><strong>가치 투자:</strong> 기초 체력 튼튼한 비인기주 매집</li>
+                                <li><strong>포트폴리오:</strong> 경기 방어주 비중 확대</li>
+                                <li><strong>기회:</strong> 시장 정상화 시 수익 실현</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8">
+                    <h3 class="font-bold text-lg mb-3">⚠️ 국부 유출 시나리오</h3>
+                    <div class="w-full bg-stone-100 rounded-lg p-4 overflow-x-auto">
+                        <div class="flex justify-between min-w-[600px] items-center text-sm">
+                            <div class="text-center w-1/3">
+                                <div class="font-bold mb-2 text-stone-600">현재 (1단계)</div>
+                                <div class="bg-white p-3 rounded shadow-sm border border-stone-200">
+                                    개인: 저평가 우량주 매도 ➔ 외국인 매수<br>
+                                    개인: 고평가 테마주 매수
+                                </div>
+                            </div>
+                            <div class="text-2xl text-stone-400">➜</div>
+                            <div class="text-center w-1/3">
+                                <div class="font-bold mb-2 text-stone-600">조정기 (2단계)</div>
+                                <div class="bg-white p-3 rounded shadow-sm border border-stone-200">
+                                    테마주 거품 붕괴 (개인 손실)<br>
+                                    우량주 가치 재평가 (외국인 수익)
+                                </div>
+                            </div>
+                            <div class="text-2xl text-stone-400">➜</div>
+                            <div class="text-center w-1/3">
+                                <div class="font-bold mb-2 text-stone-600">결과 (3단계)</div>
+                                <div class="bg-red-50 p-3 rounded shadow-sm border border-red-200 text-red-800 font-bold">
+                                    자산 불평등 심화<br>
+                                    국내 자본의 해외 유출
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: POLICY & CONCLUSION -->
+        <section id="policy" class="hidden space-y-8 animate-fade-in">
+            <div class="bg-white rounded-xl shadow-sm p-6">
+                <h2 class="text-xl font-bold mb-6 flex items-center">
+                    <span class="text-2xl mr-2">📋</span> 진단 및 시사점
+                </h2>
+                
+                <p class="text-stone-600 mb-8">
+                    귀하가 질의하신 <strong>"현재 상황이 이성적 과열인가, 거품 붕괴의 전조인가?"</strong>에 대한 
+                    데이터 기반 분석 결과와 정책적 시사점입니다.
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                    <!-- Diagnosis Card -->
+                    <div class="bg-stone-50 rounded-xl p-6 border-t-4 border-red-500">
+                        <h3 class="text-lg font-bold text-stone-800 mb-4">분석 결과: 거품 붕괴 전조 (High Probability)</h3>
+                        <div class="space-y-4">
+                            <div class="flex items-start">
+                                <span class="text-red-500 font-bold mr-2">!</span>
+                                <p class="text-sm text-stone-600"><strong>실물 괴리 심화:</strong> 주가는 역사적 고점이나 소비/투자는 금융위기 수준으로 위축됨.</p>
+                            </div>
+                            <div class="flex items-start">
+                                <span class="text-red-500 font-bold mr-2">!</span>
+                                <p class="text-sm text-stone-600"><strong>유동성 한계:</strong> 기업 이익 증가 없는 주가 상승(Multiple Expansion)은 지속 불가능.</p>
+                            </div>
+                            <div class="flex items-start">
+                                <span class="text-red-500 font-bold mr-2">!</span>
+                                <p class="text-sm text-stone-600"><strong>스마트 머니 이탈:</strong> 외국인 투자자의 포트폴리오가 '공격'에서 '방어'로 전환됨이 포착됨.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Policy Card -->
+                    <div class="bg-stone-50 rounded-xl p-6 border-t-4 border-green-500">
+                        <h3 class="text-lg font-bold text-stone-800 mb-4">서민 경제 보호를 위한 제언</h3>
+                        <div class="space-y-4">
+                            <div class="flex items-start">
+                                <span class="text-green-600 font-bold mr-2">✓</span>
+                                <p class="text-sm text-stone-600"><strong>정책 착시 방지:</strong> KOSPI 지수를 경제 성과 지표에서 배제하고, 실질 가처분 소득을 핵심 지표로 격상해야 함.</p>
+                            </div>
+                            <div class="flex items-start">
+                                <span class="text-green-600 font-bold mr-2">✓</span>
+                                <p class="text-sm text-stone-600"><strong>미세 조정(Fine-tuning):</strong> 자산 시장 유동성은 제어하되, 소상공인 금융 지원은 확대하는 '투트랙 전략' 필요.</p>
+                            </div>
+                            <div class="flex items-start">
+                                <span class="text-green-600 font-bold mr-2">✓</span>
+                                <p class="text-sm text-stone-600"><strong>투자자 보호:</strong> 테마주 과열 경보 시스템 강화 및 개인 투자자를 위한 장기 가치 투자 인센티브 마련.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-stone-800 text-white rounded-lg p-6 text-center">
+                    <h3 class="text-lg font-bold mb-2">결론 Summary</h3>
+                    <p class="opacity-90 max-w-2xl mx-auto">
+                        "현재의 KOSPI 4,700은 펀더멘털이 뒷받침되지 않은 <strong>'유동성 탑(Liquidity Tower)'</strong>입니다. 
+                        지표의 화려함에 취해 정책적 방어막을 거두는 순간, 실물 경제의 붕괴와 자산 양극화라는 막대한 사회적 비용을 치르게 될 것입니다."
+                    </p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-stone-200 py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <p class="text-stone-500 text-sm">© 2026 Economic Analysis Institute. Based on Source Report.</p>
+            <p class="text-stone-400 text-xs mt-1">본 대시보드는 제공된 경제 보고서를 바탕으로 시각화되었습니다.</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // --- State Management ---
+        const state = {
+            activeTab: 'dashboard',
+            inflationRate: 4.5,
+            isDecouplingComparison: false
+        };
+
+        // --- Navigation Logic ---
+        function switchTab(tabId) {
+            // Hide all sections
+            document.querySelectorAll('main > section').forEach(sec => {
+                sec.classList.add('hidden');
+            });
+            // Show selected section
+            document.getElementById(tabId).classList.remove('hidden');
+
+            // Update Tab Styles
+            document.querySelectorAll('nav button').forEach(btn => {
+                btn.classList.remove('active-tab');
+                btn.classList.add('inactive-tab');
+            });
+            document.getElementById(`nav-${tabId}`).classList.remove('inactive-tab');
+            document.getElementById(`nav-${tabId}`).classList.add('active-tab');
+
+            state.activeTab = tabId;
+
+            // Trigger Resize for Charts (fix for hidden canvas rendering issues)
+            window.dispatchEvent(new Event('resize'));
+        }
+
+        // --- Chart 1: Decoupling (Overview) ---
+        let decouplingChartCtx = document.getElementById('decouplingChart').getContext('2d');
+        let decouplingChart;
+
+        const decouplingDataRaw = {
+            labels: ['2023', '2024 상반기', '2024 하반기', '2025 상반기', '2025 하반기', '2026 현재'],
+            kospi: [2600, 2800, 3200, 3900, 4300, 4721],
+            sentiment: [98, 95, 92, 85, 82, 88.4], // Slight uptick due to illusion, but low
+            gdp_growth: [1.4, 2.1, 1.9, 1.5, 1.2, 0.8] // Real economy slowing
+        };
+
+        function initDecouplingChart() {
+            decouplingChart = new Chart(decouplingChartCtx, {
+                type: 'bar',
+                data: {
+                    labels: decouplingDataRaw.labels,
+                    datasets: [
+                        {
+                            label: '소비자 심리 지수 (CCSI)',
+                            data: decouplingDataRaw.sentiment,
+                            backgroundColor: 'rgba(59, 130, 246, 0.5)', // Blue
+                            borderColor: 'rgba(59, 130, 246, 1)',
+                            borderWidth: 1,
+                            yAxisID: 'y1',
+                            order: 2
+                        },
+                        {
+                            type: 'line',
+                            label: 'KOSPI 지수',
+                            data: decouplingDataRaw.kospi,
+                            borderColor: 'rgba(234, 88, 12, 1)', // Orange
+                            backgroundColor: 'rgba(234, 88, 12, 0.1)',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.4,
+                            yAxisID: 'y',
+                            order: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.y !== null) {
+                                        label += context.parsed.y;
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            title: { display: true, text: 'KOSPI Point' },
+                            grid: { display: false }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            title: { display: true, text: '심리 지수 (기준 100)' },
+                            min: 50,
+                            max: 120,
+                            grid: { borderDash: [5, 5] }
+                        }
+                    }
+                }
+            });
+        }
+
+        function toggleDecouplingView() {
+            state.isDecouplingComparison = !state.isDecouplingComparison;
+            const btn = document.querySelector('#dashboard button');
+            
+            if (state.isDecouplingComparison) {
+                // Switch to Growth Rate Comparison (YoY %)
+                // Mock calculation for visual effect
+                decouplingChart.data.datasets[0].label = '실질 GDP 성장률 (%)';
+                decouplingChart.data.datasets[0].data = decouplingDataRaw.gdp_growth;
+                decouplingChart.data.datasets[0].type = 'bar';
+                decouplingChart.data.datasets[0].backgroundColor = 'rgba(100, 116, 139, 0.6)'; // Slate
+                decouplingChart.options.scales.y1.min = 0;
+                decouplingChart.options.scales.y1.max = 5;
+                decouplingChart.options.scales.y1.title.text = '성장률 (%)';
+                
+                btn.textContent = "원래 뷰로 복귀";
+            } else {
+                // Revert
+                decouplingChart.data.datasets[0].label = '소비자 심리 지수 (CCSI)';
+                decouplingChart.data.datasets[0].data = decouplingDataRaw.sentiment;
+                decouplingChart.data.datasets[0].backgroundColor = 'rgba(59, 130, 246, 0.5)';
+                decouplingChart.options.scales.y1.min = 50;
+                decouplingChart.options.scales.y1.max = 120;
+                decouplingChart.options.scales.y1.title.text = '심리 지수 (기준 100)';
+                
+                btn.textContent = "데이터 비교 전환 (YoY %)";
+            }
+            decouplingChart.update();
+        }
+
+        // --- Chart 2: Social Impact (Inequality) ---
+        let inequalityChartCtx = document.getElementById('inequalityChart').getContext('2d');
+        let inequalityChart;
+
+        function initInequalityChart() {
+            inequalityChart = new Chart(inequalityChartCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['2024', '2025', '2026 (현재)'],
+                    datasets: [
+                        {
+                            label: '명목 임금 상승률',
+                            data: [3.5, 3.2, 3.0],
+                            backgroundColor: 'rgba(168, 162, 158, 0.5)', // Stone
+                            borderColor: 'rgba(168, 162, 158, 1)',
+                            borderWidth: 1
+                        },
+                        {
+                            label: '소비자 물가 상승률(CPI)',
+                            data: [2.8, 3.6, 4.5], // Rising
+                            backgroundColor: 'rgba(239, 68, 68, 0.6)', // Red
+                            borderColor: 'rgba(239, 68, 68, 1)',
+                            borderWidth: 1
+                        },
+                        {
+                            label: '자산 가치 상승률 (주식)',
+                            data: [8.5, 15.2, 22.0], // Exploding
+                            backgroundColor: 'rgba(234, 88, 12, 0.6)', // Orange
+                            borderColor: 'rgba(234, 88, 12, 1)',
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: { display: true, text: '소득 vs 물가 vs 자산 성장률 비교 (%)' },
+                        legend: { position: 'bottom' }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: { display: true, text: '연간 상승률 (%)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- Simulator Logic ---
+        const slider = document.getElementById('cpi-slider');
+        const cpiValDisplay = document.getElementById('cpi-val');
+        const barPoor = document.getElementById('bar-poor');
+        const textPoor = document.getElementById('text-poor');
+        const barRich = document.getElementById('bar-rich');
+        const textRich = document.getElementById('text-rich');
+
+        slider.addEventListener('input', (e) => {
+            const cpi = parseFloat(e.target.value);
+            cpiValDisplay.textContent = cpi.toFixed(1) + "%";
+            
+            // Logic: Poor Income Growth (Fixed ~3%) - CPI
+            // Rich Asset Growth (Fixed ~12% from stocks) + Income - CPI effect
+            
+            const incomeGrowth = 3.0;
+            const assetGrowth = 12.0; // Conservative avg for asset owners in this boom
+            
+            const realPoor = incomeGrowth - cpi;
+            const realRich = (incomeGrowth * 0.4 + assetGrowth * 0.6) - (cpi * 0.8); // Simplified model
+            
+            // Update UI - Poor
+            const poorWidth = Math.max(10, 70 + (realPoor * 5)); // Base 70% width + impact
+            barPoor.style.width = `${poorWidth}%`;
+            barPoor.className = realPoor < 0 
+                ? "h-4 rounded-full transition-all duration-500 bg-red-500" 
+                : "h-4 rounded-full transition-all duration-500 bg-stone-500";
+            textPoor.textContent = realPoor > 0 ? `+${realPoor.toFixed(1)}% 증가` : `${realPoor.toFixed(1)}% 감소`;
+            textPoor.className = realPoor < 0 ? "text-right text-sm font-bold text-red-500 mt-1" : "text-right text-sm font-bold text-stone-600 mt-1";
+
+            // Update UI - Rich
+            const richWidth = Math.min(100, 70 + (realRich * 5));
+            barRich.style.width = `${richWidth}%`;
+            textRich.textContent = `+${realRich.toFixed(1)}% 증가`;
+        });
+
+        // --- Chart 3: Capital Flow (Radar) ---
+        let capitalFlowChartCtx = document.getElementById('capitalFlowChart').getContext('2d');
+        let capitalFlowChart;
+
+        function initCapitalFlowChart() {
+            capitalFlowChart = new Chart(capitalFlowChartCtx, {
+                type: 'radar',
+                data: {
+                    labels: [
+                        '매수 강도 (Volume)', 
+                        '리스크 감수 (Risk)', 
+                        '저평가주 선호 (Value)', 
+                        '테마주 선호 (Hype)', 
+                        '보유 기간 (Duration)'
+                    ],
+                    datasets: [
+                        {
+                            label: '개인 투자자 (Retail)',
+                            data: [90, 95, 20, 95, 30], // FOMO, High Risk, Low Value, High Hype, Short term
+                            fill: true,
+                            backgroundColor: 'rgba(234, 88, 12, 0.2)',
+                            borderColor: 'rgb(234, 88, 12)',
+                            pointBackgroundColor: 'rgb(234, 88, 12)',
+                            pointBorderColor: '#fff',
+                            pointHoverBackgroundColor: '#fff',
+                            pointHoverBorderColor: 'rgb(234, 88, 12)'
+                        },
+                        {
+                            label: '외국인 투자자 (Foreign)',
+                            data: [60, 30, 85, 20, 80], // Moderate Vol, Low Risk, High Value, Low Hype, Long term
+                            fill: true,
+                            backgroundColor: 'rgba(59, 130, 246, 0.2)',
+                            borderColor: 'rgb(59, 130, 246)',
+                            pointBackgroundColor: 'rgb(59, 130, 246)',
+                            pointBorderColor: '#fff',
+                            pointHoverBackgroundColor: '#fff',
+                            pointHoverBorderColor: 'rgb(59, 130, 246)'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: { display: true, text: '투자 성향 비교: 극단적 대조' }
+                    },
+                    scales: {
+                        r: {
+                            angleLines: { display: true },
+                            suggestedMin: 0,
+                            suggestedMax: 100,
+                            ticks: { display: false } // Clean look
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- Initialization ---
+        window.addEventListener('load', () => {
+            initDecouplingChart();
+            initInequalityChart();
+            initCapitalFlowChart();
+            
+            // Default view
+            switchTab('dashboard');
+        });
+
+    </script>
+</body>
+</html>
